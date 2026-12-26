@@ -1,4 +1,5 @@
 const ADMIN = 8035403656;
+const CHANNELS = ["aniblaze_uzb", "aniblaze_uzfandub", "mymemoris2025"];
 const DB = "https://qysyqsgjbjrnqihqoeva.supabase.co/rest/v1/bot_videos";
 
 export default {
@@ -32,7 +33,24 @@ export default {
     };
 
     try {
-      if (cb) {
+      const user = (cb ? cb.from : m.from)?.id;
+      const check = () => Promise.all(CHANNELS.map(c => tg("getChatMember", { chat_id: "@" + c, user_id: user })));
+      if (user !== ADMIN) {
+        const joined = (await check()).every(r => r.ok && (["creator", "administrator", "member"].includes(r.result.status) || r.result.is_member === true));
+        if (!joined) {
+          if (cb) await tg("answerCallbackQuery", { callback_query_id: cb.id });
+          await say("Botdan foydalanish uchun kanallarga obuna bo‘ling, keyin «Tekshirish» ni bosing.",
+            [...CHANNELS.map(c => [{ text: "➕ @" + c, url: "https://t.me/" + c }]), [{ text: "✅ Tekshirish", callback_data: "chk" }]]);
+          return new Response("ok");
+        }
+      }
+      if (cb?.data === "chk") {
+        await tg("answerCallbackQuery", { callback_query_id: cb.id });
+        await menu();
+      } else if (m?.text === "/tekshir" && user === ADMIN) {
+        const res = await check();
+        await say(res.map((r, i) => "@" + CHANNELS[i] + ": " + (r.ok && r.result.status !== "left" ? "✅" : "❌ botni admin qiling")).join("\n"));
+      } else if (cb) {
         await tg("answerCallbackQuery", { callback_query_id: cb.id });
         const [type, id] = cb.data.split(":");
         const [v] = await db(`?id=eq.${Number(id)}`);
