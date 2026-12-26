@@ -65,7 +65,9 @@ export default {
       } else if (m.text) await menu(m.text.trim());
     } catch (e) {
       console.error(e);
-      await say("Xatolik yuz berdi. Keyinroq urinib ko‘ring.");
+      const who = (cb ? cb.from : m.from)?.id;
+      const info = String(e.message).replace(/sb_\w+|\d+:[\w-]{30,}/g, "[yashirildi]").slice(0, 300);
+      await say(who === ADMIN ? "Xato sababi: " + info : "Xatolik yuz berdi. Keyinroq urinib ko‘ring.");
     }
     return new Response("ok");
   }
